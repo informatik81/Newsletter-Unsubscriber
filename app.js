@@ -1,0 +1,294 @@
+(function () {
+  const STORAGE_KEY = "objectionKiller.customObjections.v1";
+  const state = {
+    activeCategory: "all",
+    query: "",
+    trainQueue: [],
+    trainIndex: 0,
+  };
+
+  function loadCustom() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveCustom(data) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  }
+
+  function getAllCategories() {
+    return OBJECTIONS_DB;
+  }
+
+  function getMergedItems(categoryId) {
+    const custom = loadCustom();
+    return (custom[categoryId] || []).map((item) => ({ ...item, custom: true }));
+  }
+
+  function getCategoryItems(cat) {
+    return [...cat.items, ...getMergedItems(cat.id)];
+  }
+
+  function matchesQuery(item, query) {
+    if (!query) return true;
+    const q = query.toLowerCase();
+    const haystack = [
+      item.objection,
+      item.contexte || "",
+      (item.reponses || []).join(" "),
+      item.technique || "",
+    ]
+      .join(" ")
+      .toLowerCase();
+    return haystack.includes(q);
+  }
+
+  function renderFilters() {
+    const container = document.getElementById("categoryFilters");
+    container.innerHTML = "";
+    const allBtn = document.createElement("button");
+    allBtn.className = "filter-chip" + (state.activeCategory === "all" ? " active" : "");
+    allBtn.textContent = "Toutes";
+    allBtn.dataset.category = "all";
+    container.appendChild(allBtn);
+
+    getAllCategories().forEach((cat) => {
+      const btn = document.createElement("button");
+      btn.className = "filter-chip" + (state.activeCategory === cat.id ? " active" : "");
+      btn.textContent = `${cat.icon} ${cat.label}`;
+      btn.dataset.category = cat.id;
+      container.appendChild(btn);
+    });
+
+    container.addEventListener("click", (e) => {
+      const btn = e.target.closest(".filter-chip");
+      if (!btn) return;
+      state.activeCategory = btn.dataset.category;
+      render();
+    });
+  }
+
+  function populateCategorySelect() {
+    const select = document.getElementById("newCategory");
+    select.innerHTML = "";
+    getAllCategories().forEach((cat) => {
+      const opt = document.createElement("option");
+      opt.value = cat.id;
+      opt.textContent = `${cat.icon} ${cat.label}`;
+      select.appendChild(opt);
+    });
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement("div");
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function renderObjectionCard(item, cat) {
+    const card = document.createElement("div");
+    card.className = "objection-card";
+    card.dataset.id = item.id;
+
+    const reponsesHtml = (item.reponses || [])
+      .map(
+        (r, i) =>
+          `<li class="reponse-item"><span class="num">${i + 1}</span><span>${escapeHtml(r)}</span></li>`
+      )
+      .join("");
+
+    card.innerHTML = `
+      <div class="objection-header">
+        <p class="objection-title">${escapeHtml(item.objection)}${item.custom ? '<span class="custom-badge">PERSO</span>' : ""}</p>
+        <span class="objection-toggle">▾</span>
+      </div>
+      <div class="objection-body">
+        ${item.contexte ? `<div class="objection-context">${escapeHtml(item.contexte)}</div>` : ""}
+        <ul class="reponses-list">${reponsesHtml}</ul>
+        ${item.technique ? `<span class="technique-tag">${escapeHtml(item.technique)}</span>` : ""}
+        <div>
+          <button class="copy-btn" type="button">📋 Copier les réponses</button>
+          ${item.custom ? '<button class="delete-btn" type="button">🗑 Supprimer</button>' : ""}
+        </div>
+      </div>
+    `;
+
+    card.querySelector(".objection-header").addEventListener("click", () => {
+      card.classList.toggle("open");
+    });
+
+    card.querySelector(".copy-btn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      const text = (item.reponses || []).map((r, i) => `${i + 1}. ${r}`).join("\n");
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = e.target;
+        const original = btn.textContent;
+        btn.textContent = "✅ Copié !";
+        setTimeout(() => (btn.textContent = original), 1500);
+      });
+    });
+
+    const deleteBtn = card.querySelector(".delete-btn");
+    if (deleteBtn) {
+      deleteBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const custom = loadCustom();
+        custom[cat.id] = (custom[cat.id] || []).filter((i) => i.id !== item.id);
+        saveCustom(custom);
+        render();
+      });
+    }
+
+    return card;
+  }
+
+  function render() {
+    renderFilters();
+    const list = document.getElementById("objectionsList");
+    list.innerHTML = "";
+
+    const categories = getAllCategories().filter(
+      (cat) => state.activeCategory === "all" || state.activeCategory === cat.id
+    );
+
+    let totalShown = 0;
+    let totalAll = 0;
+
+    categories.forEach((cat) => {
+      const items = getCategoryItems(cat);
+      totalAll += items.length;
+      const filtered = items.filter((item) => matchesQuery(item, state.query));
+      if (filtered.length === 0) return;
+      totalShown += filtered.length;
+
+      const heading = document.createElement("div");
+      heading.className = "category-heading";
+      heading.style.color = cat.color;
+      heading.innerHTML = `<span class="cat-icon">${cat.icon}</span><span>${escapeHtml(cat.label)}</span>`;
+      list.appendChild(heading);
+
+      filtered.forEach((item) => list.appendChild(renderObjectionCard(item, cat)));
+    });
+
+    if (totalShown === 0) {
+      list.innerHTML = `<div class="empty-state">Aucune objection ne correspond à votre recherche.</div>`;
+    }
+
+    document.getElementById("stats").textContent = `${totalShown} objection${totalShown > 1 ? "s" : ""} affichée${totalShown > 1 ? "s" : ""} sur ${totalAll} au total`;
+  }
+
+  function setupSearch() {
+    const input = document.getElementById("searchInput");
+    input.addEventListener("input", (e) => {
+      state.query = e.target.value.trim();
+      render();
+    });
+  }
+
+  function setupAddForm() {
+    populateCategorySelect();
+    const form = document.getElementById("addForm");
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const categoryId = document.getElementById("newCategory").value;
+      const objection = document.getElementById("newObjection").value.trim();
+      const contexte = document.getElementById("newContext").value.trim();
+      const reponses = document
+        .getElementById("newReponses")
+        .value.split("\n")
+        .map((r) => r.trim())
+        .filter(Boolean);
+
+      if (!objection || reponses.length === 0) return;
+
+      const custom = loadCustom();
+      if (!custom[categoryId]) custom[categoryId] = [];
+      custom[categoryId].push({
+        id: "custom-" + Date.now(),
+        objection,
+        contexte,
+        reponses,
+        technique: "Objection personnalisée",
+      });
+      saveCustom(custom);
+      form.reset();
+      render();
+    });
+  }
+
+  function getAllItemsForTraining() {
+    const all = [];
+    getAllCategories().forEach((cat) => {
+      getCategoryItems(cat).forEach((item) => all.push({ ...item, categoryLabel: cat.label, categoryIcon: cat.icon }));
+    });
+    return all;
+  }
+
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function openTrainModal() {
+    state.trainQueue = shuffle(getAllItemsForTraining());
+    state.trainIndex = 0;
+    document.getElementById("trainModal").classList.remove("hidden");
+    showTrainCard();
+  }
+
+  function closeTrainModal() {
+    document.getElementById("trainModal").classList.add("hidden");
+  }
+
+  function showTrainCard() {
+    const item = state.trainQueue[state.trainIndex];
+    if (!item) return;
+    document.getElementById("trainProgress").textContent = `${state.trainIndex + 1} / ${state.trainQueue.length}`;
+    document.getElementById("trainCategory").textContent = `${item.categoryIcon} ${item.categoryLabel}`;
+    document.getElementById("trainObjection").textContent = `« ${item.objection} »`;
+    document.getElementById("trainContext").textContent = item.contexte || "";
+    document.getElementById("trainReponses").innerHTML = (item.reponses || [])
+      .map((r) => `<li>${escapeHtml(r)}</li>`)
+      .join("");
+    document.getElementById("trainTechnique").innerHTML = item.technique
+      ? `<span class="technique-tag">${escapeHtml(item.technique)}</span>`
+      : "";
+    document.getElementById("trainAnswerBlock").classList.add("hidden");
+    document.getElementById("revealBtn").classList.remove("hidden");
+    document.getElementById("nextBtn").classList.add("hidden");
+  }
+
+  function setupTrainMode() {
+    document.getElementById("trainBtn").addEventListener("click", openTrainModal);
+    document.getElementById("closeTrainBtn").addEventListener("click", closeTrainModal);
+    document.getElementById("revealBtn").addEventListener("click", () => {
+      document.getElementById("trainAnswerBlock").classList.remove("hidden");
+      document.getElementById("revealBtn").classList.add("hidden");
+      document.getElementById("nextBtn").classList.remove("hidden");
+    });
+    document.getElementById("nextBtn").addEventListener("click", () => {
+      state.trainIndex = (state.trainIndex + 1) % state.trainQueue.length;
+      showTrainCard();
+    });
+    document.getElementById("trainModal").addEventListener("click", (e) => {
+      if (e.target.id === "trainModal") closeTrainModal();
+    });
+  }
+
+  function init() {
+    setupSearch();
+    setupAddForm();
+    setupTrainMode();
+    render();
+  }
+
+  document.addEventListener("DOMContentLoaded", init);
+})();
