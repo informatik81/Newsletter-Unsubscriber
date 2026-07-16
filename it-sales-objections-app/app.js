@@ -283,11 +283,98 @@
     });
   }
 
+  function setupViewTabs() {
+    const tabs = document.querySelectorAll(".view-tab");
+    tabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        tabs.forEach((t) => t.classList.remove("active"));
+        tab.classList.add("active");
+        const view = tab.dataset.view;
+        document.getElementById("view-objections").classList.toggle("hidden", view !== "objections");
+        document.getElementById("view-products").classList.toggle("hidden", view !== "products");
+      });
+    });
+  }
+
+  function confidenceBadge(confiance) {
+    if (confiance === "verifier") return '<span class="confidence-badge verifier">à vérifier</span>';
+    if (confiance === "aCompleter") return '<span class="confidence-badge acompleter">à compléter</span>';
+    return "";
+  }
+
+  function renderProductCard(product) {
+    const card = document.createElement("div");
+    card.className = "product-card";
+
+    const beneficesHtml = (product.benefices || [])
+      .map((b) => `<li>${escapeHtml(b)}</li>`)
+      .join("");
+
+    const questionsHtml = (product.questions || [])
+      .map((q) => `<li>${escapeHtml(q)}</li>`)
+      .join("");
+
+    const tarifsHtml = (product.tarifs || [])
+      .map(
+        (t) => `
+        <tr>
+          <td>${escapeHtml(t.plan)}</td>
+          <td>${escapeHtml(t.prix)}${confidenceBadge(t.confiance)}</td>
+          <td>${escapeHtml(t.inclus || "")}</td>
+        </tr>`
+      )
+      .join("");
+
+    const sourcesHtml = (product.sources || [])
+      .map((s) => `<a href="${escapeHtml(s)}" target="_blank" rel="noopener">${escapeHtml(s)}</a>`)
+      .join("<br>");
+
+    card.innerHTML = `
+      <div class="product-header" style="color: ${product.color}">
+        <span class="cat-icon">${product.icon}</span>
+        <h3>${escapeHtml(product.label)}</h3>
+      </div>
+      <p class="product-description">${escapeHtml(product.description || "")}</p>
+      <div class="product-columns">
+        <div>
+          <h4>Bénéfices clés</h4>
+          <ul class="benefices-list">${beneficesHtml}</ul>
+        </div>
+        <div>
+          <h4>Questions de découverte</h4>
+          <ul class="questions-list">${questionsHtml}</ul>
+        </div>
+      </div>
+      <h4>Grille tarifaire</h4>
+      <div class="tarifs-table-wrap">
+        <table class="tarifs-table">
+          <thead><tr><th>Plan</th><th>Prix</th><th>Inclus</th></tr></thead>
+          <tbody>${tarifsHtml}</tbody>
+        </table>
+      </div>
+      ${product.derniereMiseAJour ? `<p class="product-meta">Dernière mise à jour : ${escapeHtml(product.derniereMiseAJour)}</p>` : ""}
+      ${product.noteFiabilite ? `<p class="product-note">${escapeHtml(product.noteFiabilite)}</p>` : ""}
+      ${sourcesHtml ? `<p class="product-sources">Sources : ${sourcesHtml}</p>` : ""}
+    `;
+    return card;
+  }
+
+  function renderProducts() {
+    const list = document.getElementById("productsList");
+    if (!list) return;
+    list.innerHTML = "";
+    (typeof PRODUCTS_DB !== "undefined" ? PRODUCTS_DB : []).forEach((product) => {
+      list.appendChild(renderProductCard(product));
+    });
+  }
+
   function init() {
     setupSearch();
     setupAddForm();
     setupTrainMode();
+    setupViewTabs();
     render();
+    renderProducts();
   }
 
   document.addEventListener("DOMContentLoaded", init);
