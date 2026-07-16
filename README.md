@@ -1,44 +1,24 @@
-# Objection Killer 🎯
+# Newsletter-Unsubscriber
+site
+# Newsletter Unsubscriber
 
-Application web autonome (HTML/CSS/JS, sans dépendance ni backend) destinée aux commerciaux IT pour surmonter les objections clients et vendre plus efficacement des prestations MSP, RGPD, cybersécurité, cloud, sauvegarde/PRA, etc.
+Une extension Chrome qui vous permet de vous désinscrire facilement des newsletters directement depuis Gmail en un seul clic.
 
 ## Fonctionnalités
 
-- **Base de plus de 25 objections** classées par domaine : Infogérance/MSP, RGPD/Conformité, Cybersécurité, Cloud/Migration, Sauvegarde/PRA, et objections générales de vente (prix, timing, confiance...).
-- Pour chaque objection : le **contexte psychologique**, **2 à 3 réponses argumentées** et la **technique commerciale** associée (reformulation, preuve sociale, chiffrage du risque, etc.).
-- **Recherche** en temps réel et **filtres par catégorie**.
-- **Mode entraînement** : les objections défilent aléatoirement pour s'exercer à répondre avant de révéler la solution — idéal pour préparer un rendez-vous ou onboarder un nouveau commercial.
-- **Objections personnalisées** : ajoutez vos propres objections/réponses, stockées uniquement dans le navigateur (`localStorage`), aucune donnée envoyée à un serveur.
-- Bouton **copier** pour coller rapidement une réponse dans un email ou un script d'appel.
-- Interface responsive, thème clair/sombre automatique.
+- Détection automatique des liens de désinscription dans les emails
+- Interface utilisateur simple avec un bouton de désinscription
+- Intégration sécurisée avec Gmail via OAuth 2.0
+- Respect de la vie privée avec des permissions minimales
 
-## Utilisation
+## Installation
 
-Aucune installation requise : ouvrez simplement `index.html` dans un navigateur, ou servez le dossier avec n'importe quel serveur statique :
+1. Téléchargez l'extension depuis le Chrome Web Store (lien à venir)
+2. Cliquez sur l'icône de l'extension dans la barre d'outils de Chrome
+3. Connectez-vous à votre compte Gmail
+4. Sélectionnez un email dont vous souhaitez vous désinscrire
+5. Cliquez sur le bouton "Se désinscrire"
 
-```bash
-cd it-sales-objections-app
-python3 -m http.server 8080
-# puis ouvrir http://localhost:8080
-```
+## Support
 
-## Structure
-
-- `index.html` — structure de la page
-- `style.css` — thème et mise en page
-- `data.js` — base de connaissances des objections (facile à enrichir)
-- `app.js` — logique (recherche, filtres, mode entraînement, objections perso)
-
-## Enrichir la base d'objections
-
-Ajoutez un objet dans le tableau `items` de la catégorie souhaitée dans `data.js` :
-
-```js
-{
-  id: "msp-6",
-  objection: "...",
-  contexte: "...",
-  reponses: ["...", "..."],
-  technique: "..."
-}
-```
+Pour toute question ou problème, contactez-nous à : informatik81@gmail.com
