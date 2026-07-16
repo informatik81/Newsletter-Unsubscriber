@@ -20,42 +20,54 @@
   </div>
 </header>
 
+<nav class="view-tabs">
+  <button class="view-tab active" data-view="objections">💬 Objections</button>
+  <button class="view-tab" data-view="products">🗂️ Fiches produit &amp; tarifs</button>
+</nav>
+
 <main class="container">
-  <section class="toolbar">
-    <div class="search-box">
-      <input type="text" id="searchInput" placeholder="Rechercher une objection, un mot-clé, une réponse...">
-    </div>
-    <div class="filters" id="categoryFilters">
-      <button class="filter-chip active" data-category="all">Toutes</button>
-    </div>
+  <section id="view-objections" class="view-panel">
+    <section class="toolbar">
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="Rechercher une objection, un mot-clé, une réponse...">
+      </div>
+      <div class="filters" id="categoryFilters">
+        <button class="filter-chip active" data-category="all">Toutes</button>
+      </div>
+    </section>
+
+    <section id="stats" class="stats"></section>
+
+    <section id="objectionsList" class="objections-list"></section>
+
+    <section class="add-objection">
+      <h2>➕ Ajouter votre propre objection</h2>
+      <p class="hint">Vos objections personnalisées sont enregistrées uniquement dans votre navigateur (aucune donnée envoyée sur un serveur).</p>
+      <form id="addForm" class="add-form">
+        <div class="form-row">
+          <label for="newCategory">Catégorie</label>
+          <select id="newCategory"></select>
+        </div>
+        <div class="form-row">
+          <label for="newObjection">Objection du client</label>
+          <input type="text" id="newObjection" placeholder="Ex : On préfère attendre l'année prochaine" required>
+        </div>
+        <div class="form-row">
+          <label for="newContext">Contexte / psychologie (optionnel)</label>
+          <input type="text" id="newContext" placeholder="Pourquoi le client dit ça ?">
+        </div>
+        <div class="form-row">
+          <label for="newReponses">Réponses (une par ligne)</label>
+          <textarea id="newReponses" rows="3" placeholder="Réponse 1&#10;Réponse 2" required></textarea>
+        </div>
+        <button type="submit" class="btn btn-secondary">Enregistrer l'objection</button>
+      </form>
+    </section>
   </section>
 
-  <section id="stats" class="stats"></section>
-
-  <section id="objectionsList" class="objections-list"></section>
-
-  <section class="add-objection">
-    <h2>➕ Ajouter votre propre objection</h2>
-    <p class="hint">Vos objections personnalisées sont enregistrées uniquement dans votre navigateur (aucune donnée envoyée sur un serveur).</p>
-    <form id="addForm" class="add-form">
-      <div class="form-row">
-        <label for="newCategory">Catégorie</label>
-        <select id="newCategory"></select>
-      </div>
-      <div class="form-row">
-        <label for="newObjection">Objection du client</label>
-        <input type="text" id="newObjection" placeholder="Ex : On préfère attendre l'année prochaine" required>
-      </div>
-      <div class="form-row">
-        <label for="newContext">Contexte / psychologie (optionnel)</label>
-        <input type="text" id="newContext" placeholder="Pourquoi le client dit ça ?">
-      </div>
-      <div class="form-row">
-        <label for="newReponses">Réponses (une par ligne)</label>
-        <textarea id="newReponses" rows="3" placeholder="Réponse 1&#10;Réponse 2" required></textarea>
-      </div>
-      <button type="submit" class="btn btn-secondary">Enregistrer l'objection</button>
-    </form>
+  <section id="view-products" class="view-panel hidden">
+    <p class="hint products-hint">Bénéfices clés, questions de découverte et grille tarifaire par prestation. Les tarifs marqués <span class="confidence-badge verifier">à vérifier</span> proviennent d'une recherche web et doivent être recontrôlés avant d'être cités à un client ; les tarifs marqués <span class="confidence-badge acompleter">à compléter</span> sont des emplacements pour votre propre grille (à éditer dans <code>products.js</code>).</p>
+    <section id="productsList" class="products-list"></section>
   </section>
 </main>
 
@@ -86,6 +98,7 @@
 </footer>
 
 <script src="data.js"></script>
+<script src="products.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
