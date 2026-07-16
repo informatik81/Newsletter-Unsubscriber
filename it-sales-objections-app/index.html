@@ -10,25 +10,32 @@
 <header class="app-header">
   <div class="header-inner">
     <div class="brand">
-      <span class="brand-icon">🎯</span>
+      <span class="brand-icon" id="brandIcon"></span>
       <div>
         <h1>Objection Killer</h1>
         <p>Toutes les objections clients, toutes les réponses, pour vendre vos prestations IT (MSP, RGPD, cybersécurité, cloud...)</p>
       </div>
     </div>
-    <button id="trainBtn" class="btn btn-primary">🎓 Mode entraînement</button>
+    <div class="header-actions">
+      <button id="themeToggle" class="theme-toggle" type="button" aria-label="Changer de thème">
+        <span class="icon-sun" id="themeIconSun"></span>
+        <span class="icon-moon" id="themeIconMoon"></span>
+      </button>
+      <button id="trainBtn" class="btn btn-primary"><span id="trainBtnIcon"></span>Mode entraînement</button>
+    </div>
   </div>
 </header>
 
 <nav class="view-tabs">
-  <button class="view-tab active" data-view="objections">💬 Objections</button>
-  <button class="view-tab" data-view="products">🗂️ Fiches produit &amp; tarifs</button>
+  <button class="view-tab active" data-view="objections"><span id="tabIconObjections"></span>Objections</button>
+  <button class="view-tab" data-view="products"><span id="tabIconProducts"></span>Fiches produit &amp; tarifs</button>
 </nav>
 
 <main class="container">
   <section id="view-objections" class="view-panel">
     <section class="toolbar">
       <div class="search-box">
+        <span id="searchIcon"></span>
         <input type="text" id="searchInput" placeholder="Rechercher une objection, un mot-clé, une réponse...">
       </div>
       <div class="filters" id="categoryFilters">
@@ -41,7 +48,7 @@
     <section id="objectionsList" class="objections-list"></section>
 
     <section class="add-objection">
-      <h2>➕ Ajouter votre propre objection</h2>
+      <h2><span id="addIcon"></span>Ajouter votre propre objection</h2>
       <p class="hint">Vos objections personnalisées sont enregistrées uniquement dans votre navigateur (aucune donnée envoyée sur un serveur).</p>
       <form id="addForm" class="add-form">
         <div class="form-row">
@@ -66,14 +73,14 @@
   </section>
 
   <section id="view-products" class="view-panel hidden">
-    <p class="hint products-hint">Bénéfices clés, questions de découverte et grille tarifaire par prestation. Les tarifs marqués <span class="confidence-badge verifier">à vérifier</span> proviennent d'une recherche web et doivent être recontrôlés avant d'être cités à un client ; les tarifs marqués <span class="confidence-badge acompleter">à compléter</span> sont des emplacements pour votre propre grille (à éditer dans <code>products.js</code>).</p>
+    <p class="hint products-hint"><span id="hintIcon"></span><span>Bénéfices clés, questions de découverte et grille tarifaire par prestation. Les tarifs marqués <span class="confidence-badge verifier">à vérifier</span> proviennent d'une recherche web et doivent être recontrôlés avant d'être cités à un client ; les tarifs marqués <span class="confidence-badge acompleter">à compléter</span> sont des emplacements pour votre propre grille (à éditer dans <code>products.js</code>).</span></p>
     <section id="productsList" class="products-list"></section>
   </section>
 </main>
 
 <div id="trainModal" class="modal hidden">
   <div class="modal-content">
-    <button class="modal-close" id="closeTrainBtn">✕</button>
+    <button class="modal-close" id="closeTrainBtn" type="button" aria-label="Fermer"></button>
     <div class="train-progress">
       <span id="trainProgress">1 / 20</span>
     </div>
@@ -87,8 +94,8 @@
       </div>
     </div>
     <div class="train-actions">
-      <button id="revealBtn" class="btn btn-primary">💡 Révéler la réponse</button>
-      <button id="nextBtn" class="btn btn-secondary hidden">Objection suivante ➜</button>
+      <button id="revealBtn" class="btn btn-primary"><span id="revealIcon"></span>Révéler la réponse</button>
+      <button id="nextBtn" class="btn btn-secondary hidden">Objection suivante <span id="nextIcon"></span></button>
     </div>
   </div>
 </div>
@@ -97,6 +104,7 @@
   <p>Fait pour aider les commerciaux IT à conclure plus de ventes MSP, RGPD, cybersécurité et cloud.</p>
 </footer>
 
+<script src="icons.js"></script>
 <script src="data.js"></script>
 <script src="products.js"></script>
 <script src="app.js"></script>

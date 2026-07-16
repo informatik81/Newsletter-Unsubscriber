@@ -1,11 +1,31 @@
 (function () {
   const STORAGE_KEY = "objectionKiller.customObjections.v1";
+  const THEME_KEY = "objectionKiller.theme.v1";
   const state = {
     activeCategory: "all",
     query: "",
     trainQueue: [],
     trainIndex: 0,
   };
+
+  const CATEGORY_ICONS = {
+    msp: "monitor",
+    rgpd: "shieldCheck",
+    cyber: "shieldAlert",
+    cloud: "cloud",
+    backup: "database",
+    general: "chat",
+    m365: "mail",
+    choix: "scales",
+    migration: "refresh",
+    cout: "coin",
+    adoption: "users",
+    integration: "link",
+  };
+
+  function categoryIcon(id) {
+    return CATEGORY_ICONS[id] || "folder";
+  }
 
   function loadCustom() {
     try {
@@ -59,7 +79,7 @@
     getAllCategories().forEach((cat) => {
       const btn = document.createElement("button");
       btn.className = "filter-chip" + (state.activeCategory === cat.id ? " active" : "");
-      btn.textContent = `${cat.icon} ${cat.label}`;
+      btn.innerHTML = `${icon(categoryIcon(cat.id))}<span>${escapeHtml(cat.label)}</span>`;
       btn.dataset.category = cat.id;
       container.appendChild(btn);
     });
@@ -78,7 +98,7 @@
     getAllCategories().forEach((cat) => {
       const opt = document.createElement("option");
       opt.value = cat.id;
-      opt.textContent = `${cat.icon} ${cat.label}`;
+      opt.textContent = cat.label;
       select.appendChild(opt);
     });
   }
@@ -104,15 +124,15 @@
     card.innerHTML = `
       <div class="objection-header">
         <p class="objection-title">${escapeHtml(item.objection)}${item.custom ? '<span class="custom-badge">PERSO</span>' : ""}</p>
-        <span class="objection-toggle">▾</span>
+        <span class="objection-toggle">${icon("chevronDown")}</span>
       </div>
       <div class="objection-body">
         ${item.contexte ? `<div class="objection-context">${escapeHtml(item.contexte)}</div>` : ""}
         <ul class="reponses-list">${reponsesHtml}</ul>
         ${item.technique ? `<span class="technique-tag">${escapeHtml(item.technique)}</span>` : ""}
-        <div>
-          <button class="copy-btn" type="button">📋 Copier les réponses</button>
-          ${item.custom ? '<button class="delete-btn" type="button">🗑 Supprimer</button>' : ""}
+        <div class="card-actions">
+          <button class="icon-btn copy-btn" type="button">${icon("copy")}<span class="copy-label">Copier les réponses</span></button>
+          ${item.custom ? `<button class="icon-btn danger delete-btn" type="button">${icon("trash")}<span>Supprimer</span></button>` : ""}
         </div>
       </div>
     `;
@@ -123,12 +143,17 @@
 
     card.querySelector(".copy-btn").addEventListener("click", (e) => {
       e.stopPropagation();
+      const btn = e.currentTarget;
       const text = (item.reponses || []).map((r, i) => `${i + 1}. ${r}`).join("\n");
       navigator.clipboard.writeText(text).then(() => {
-        const btn = e.target;
-        const original = btn.textContent;
-        btn.textContent = "✅ Copié !";
-        setTimeout(() => (btn.textContent = original), 1500);
+        const label = btn.querySelector(".copy-label");
+        const original = label.textContent;
+        btn.querySelector(".icon").outerHTML = icon("check");
+        label.textContent = "Copié";
+        setTimeout(() => {
+          btn.querySelector(".icon").outerHTML = icon("copy");
+          label.textContent = original;
+        }, 1500);
       });
     });
 
@@ -168,7 +193,7 @@
       const heading = document.createElement("div");
       heading.className = "category-heading";
       heading.style.color = cat.color;
-      heading.innerHTML = `<span class="cat-icon">${cat.icon}</span><span>${escapeHtml(cat.label)}</span>`;
+      heading.innerHTML = `<span class="cat-icon-wrap">${icon(categoryIcon(cat.id))}</span><span>${escapeHtml(cat.label)}</span>`;
       list.appendChild(heading);
 
       filtered.forEach((item) => list.appendChild(renderObjectionCard(item, cat)));
@@ -223,7 +248,7 @@
   function getAllItemsForTraining() {
     const all = [];
     getAllCategories().forEach((cat) => {
-      getCategoryItems(cat).forEach((item) => all.push({ ...item, categoryLabel: cat.label, categoryIcon: cat.icon }));
+      getCategoryItems(cat).forEach((item) => all.push({ ...item, categoryId: cat.id, categoryLabel: cat.label }));
     });
     return all;
   }
@@ -252,7 +277,7 @@
     const item = state.trainQueue[state.trainIndex];
     if (!item) return;
     document.getElementById("trainProgress").textContent = `${state.trainIndex + 1} / ${state.trainQueue.length}`;
-    document.getElementById("trainCategory").textContent = `${item.categoryIcon} ${item.categoryLabel}`;
+    document.getElementById("trainCategory").innerHTML = `${icon(categoryIcon(item.categoryId))}<span>${escapeHtml(item.categoryLabel)}</span>`;
     document.getElementById("trainObjection").textContent = `« ${item.objection} »`;
     document.getElementById("trainContext").textContent = item.contexte || "";
     document.getElementById("trainReponses").innerHTML = (item.reponses || [])
@@ -331,7 +356,7 @@
 
     card.innerHTML = `
       <div class="product-header" style="color: ${product.color}">
-        <span class="cat-icon">${product.icon}</span>
+        <span class="cat-icon-wrap">${icon(categoryIcon(product.id))}</span>
         <h3>${escapeHtml(product.label)}</h3>
       </div>
       <p class="product-description">${escapeHtml(product.description || "")}</p>
@@ -368,7 +393,50 @@
     });
   }
 
+  function applyTheme(theme) {
+    if (theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+    } else {
+      document.documentElement.removeAttribute("data-theme");
+    }
+  }
+
+  function setupTheme() {
+    const stored = localStorage.getItem(THEME_KEY);
+    applyTheme(stored);
+    document.getElementById("themeToggle").addEventListener("click", () => {
+      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      const current = document.documentElement.getAttribute("data-theme") || (prefersDark ? "dark" : "light");
+      const next = current === "dark" ? "light" : "dark";
+      applyTheme(next);
+      localStorage.setItem(THEME_KEY, next);
+    });
+  }
+
+  function injectStaticIcons() {
+    const map = {
+      brandIcon: "target",
+      trainBtnIcon: "graduationCap",
+      tabIconObjections: "chat",
+      tabIconProducts: "folder",
+      searchIcon: "search",
+      addIcon: "plus",
+      closeTrainBtn: "close",
+      revealIcon: "lightbulb",
+      nextIcon: "arrowRight",
+      themeIconSun: "sun",
+      themeIconMoon: "moon",
+      hintIcon: "lightbulb",
+    };
+    Object.entries(map).forEach(([id, name]) => {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = icon(name);
+    });
+  }
+
   function init() {
+    injectStaticIcons();
+    setupTheme();
     setupSearch();
     setupAddForm();
     setupTrainMode();
